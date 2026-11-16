@@ -6,6 +6,7 @@ Small, reusable Go packages shared across projects.
 |---|---|---|
 | `assert` | `github.com/i-zaitsev/pkg/assert` | Test assertions, plain or fluent |
 | `cmd` | `github.com/i-zaitsev/pkg/cmd` | Subcommand registry, dispatch, and flag helpers |
+| `dotenv` | `github.com/i-zaitsev/pkg/dotenv` | `.env` file reader with process environment overrides |
 
 ```sh
 go get github.com/i-zaitsev/pkg@latest
@@ -93,6 +94,20 @@ func main() {
 | `NewFlagSet(c)` | Quiet flag set named after the command; `-h` returns `flag.ErrHelp` |
 | `RequiredArg(c, fs, name)` | First positional argument or `ArgMissingError` |
 | `Errorf(c, format, args...)` | `fmt.Errorf` prefixed with the command name |
+
+## dotenv
+
+```go
+vars, err := dotenv.New()
+if err != nil {
+	log.Fatal(err)
+}
+dsn := vars["DATABASE_URL"]
+```
+
+`New` reads `.env` (see `DefaultFileName`) and lets non-empty process environment variables override the keys found in the file.
+A missing file is not an error. Quotes and inline comments are not interpreted.
+`NewWithEnviron(false)` skips the override, and `Populate(vars, fileName)` fills an existing map from any file.
 
 ## License
 
