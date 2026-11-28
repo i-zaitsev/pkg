@@ -1,0 +1,26 @@
+name: Release
+
+# releases each pushed version tag:
+# git tag -s v1.2.3 -m v1.2.3 && git push origin v1.2.3
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Announce the version to the Go module proxy
+        run: curl -fsS "https://proxy.golang.org/github.com/i-zaitsev/pkg/@v/$GITHUB_REF_NAME.info"
