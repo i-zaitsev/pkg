@@ -32,13 +32,12 @@ func TestOpen(t *testing.T) {
 }
 ```
 
-Every assertion reports through `t.Errorf`, so the test continues after a failure.
-In an `ErrVal` chain, `Fatal()` stops the test if any earlier check in the chain failed.
+### Features
+* Every assertion reports through `t.Errorf`
+* The test continues after a failure
+* In an `ErrVal` chain, `Fatal()` stops the test if any earlier check in the chain failed
 
 ## cmd
-
-A command describes itself, parses its own arguments, and runs in the tool's env.
-The tool owns the registry, dispatch, global flags, and help text.
 
 ```go
 type Env struct{ out io.Writer }
@@ -90,11 +89,16 @@ func main() {
 }
 ```
 
-| Helper | Purpose |
+### Features
+* A command describes itself, parses its own arguments, and runs in the tool's env
+* The tool owns the registry, dispatch, global flags, and help text
+
+
+| Function | Purpose |
 |---|---|
-| `Register(reg, cmds...)` | Adds commands to the caller's registry; fails on empty or duplicate names and leaves `reg` unchanged |
+| `Register(reg, cmds...)` | Adds commands to the caller's registry. Fails on empty or duplicate names and leaves `reg` unchanged |
 | `Usage(cmds...)` | Aligned `name  args  desc` lines, sorted by name |
-| `NewFlagSet(c)` | Quiet flag set named after the command; `-h` returns `flag.ErrHelp` |
+| `NewFlagSet(c)` | Flag set named after the command that prints nothing and `-h` returns `flag.ErrHelp` |
 | `RequiredArg(c, fs, name)` | First positional argument or an `ArgMissing` error |
 | `ScopedError(c, err)` | Prefixes `err` with the command name and wraps it, so `errors.Is` and `errors.As` still match |
 | `ArgMissing(arg)`, `ArgInvalid(arg)`, `ArgMutuallyExclusive(args...)` | Argument errors: the caller matches the kind with `errors.As`, e.g. `*cmd.ErrArgMissing` |
@@ -109,9 +113,11 @@ if err != nil {
 dsn := vars["DATABASE_URL"]
 ```
 
-`New` reads `.env` (see `DefaultFileName`) and lets non-empty process environment variables override the keys found in the file.
-A missing file is not an error. Quotes and inline comments are not interpreted.
-`NewWithEnviron(false)` skips the override, and `Populate(vars, fileName)` fills an existing map from any file.
+### Features
+* `New` reads `.env` (see `DefaultFileName`) and lets non-empty process environment variables override the keys found in the file
+* A missing file is not an error 
+* Quotes and inline comments are not interpreted
+* `NewWithEnviron(false)` skips the override, and `Populate(vars, fileName)` fills an existing map from any file
 
 ## License
 
