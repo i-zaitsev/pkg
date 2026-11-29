@@ -7,6 +7,7 @@ Small, reusable Go packages shared across projects.
 | `assert` | `github.com/i-zaitsev/pkg/assert` | Test assertions, plain or fluent |
 | `cmd` | `github.com/i-zaitsev/pkg/cmd` | Subcommand registry, dispatch, and flag helpers |
 | `dotenv` | `github.com/i-zaitsev/pkg/dotenv` | `.env` file reader with process environment overrides |
+| `undoc` | `github.com/i-zaitsev/pkg/undoc` | Finder of Go functions without a doc comment, and the `undoc` command |
 
 ```sh
 go get github.com/i-zaitsev/pkg@latest
@@ -118,6 +119,28 @@ dsn := vars["DATABASE_URL"]
 * A missing file is not an error 
 * Quotes and inline comments are not interpreted
 * `NewWithEnviron(false)` skips the override, and `Populate(vars, fileName)` fills an existing map from any file
+
+## undoc
+
+```sh
+go install github.com/i-zaitsev/pkg/undoc/cmd/undoc@latest
+undoc -exported
+```
+
+```
+1. cmd/errors.go:16 ArgInvalid
+2. cmd/errors.go:22 *ErrArgInvalid.Error
+```
+
+```go
+funcs, err := undoc.Find(os.DirFS("."), undoc.Options{Exported: true})
+```
+
+### Features
+* Lists functions and methods without a doc comment, one numbered `path:line name` per line
+* A comment with only directives, such as `//go:noinline`, counts as missing
+* Skips generated files, `_test.go` files unless `-tests`, and `vendor`, `testdata`, and hidden directories
+* `-exported` keeps exported names on exported types only
 
 ## License
 
