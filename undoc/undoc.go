@@ -92,18 +92,18 @@ func funcName(fn *ast.FuncDecl) string {
 	if fn.Recv == nil || len(fn.Recv.List) == 0 {
 		return fn.Name.Name
 	}
-	return recvType(fn.Recv.List[0].Type) + "." + fn.Name.Name
+	return receiverType(fn.Recv.List[0].Type) + "." + fn.Name.Name
 }
 
-// recvType returns the receiver type expr as written, without type parameters.
-func recvType(expr ast.Expr) string {
+// receiverType returns the receiver type expr as written, without type parameters.
+func receiverType(expr ast.Expr) string {
 	switch t := expr.(type) {
 	case *ast.StarExpr:
-		return "*" + recvType(t.X)
+		return "*" + receiverType(t.X)
 	case *ast.IndexExpr:
-		return recvType(t.X)
+		return receiverType(t.X)
 	case *ast.IndexListExpr:
-		return recvType(t.X)
+		return receiverType(t.X)
 	case *ast.Ident:
 		return t.Name
 	}
