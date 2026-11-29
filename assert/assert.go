@@ -33,6 +33,7 @@ type check struct {
 	dummy bool
 }
 
+// fail records a failure message, formatted as in fmt.Sprintf.
 func (c *check) fail(format string, args ...any) {
 	c.fails = append(c.fails, fmt.Sprintf(format, args...))
 }
@@ -47,24 +48,29 @@ func (c *check) report(t testing.TB) {
 	}
 }
 
+// err records a failure if err is nil.
 func (c *check) err(err error) {
 	if err == nil {
 		c.fail("expected error, got nil")
 	}
 }
 
+// notErr records a failure if err is not nil.
 func (c *check) notErr(err error) {
 	if err != nil {
 		c.fail("unexpected error: %v", err)
 	}
 }
 
+// errIs records a failure if err does not match target, according to errors.Is.
 func (c *check) errIs(err, target error) {
 	if !errors.Is(err, target) {
 		c.fail("expected error matching %q, got: %v", target, err)
 	}
 }
 
+// errContains records a failure if err is nil or its message does not
+// contain substr.
 func (c *check) errContains(err error, substr string) {
 	if err == nil {
 		c.fail("expected error containing %q, got nil", substr)
@@ -75,66 +81,78 @@ func (c *check) errContains(err error, substr string) {
 	}
 }
 
+// errAs records a failure if err does not match target, according to
+// errors.As. On a match, target is set to the matching error.
 func (c *check) errAs(err error, target any) {
 	if !errors.As(err, target) {
 		c.fail("expected error of type %v, got: %v", reflect.TypeOf(target).Elem(), err)
 	}
 }
 
+// noDiff records the cmp.Diff of want and got as a failure if they differ.
 func (c *check) noDiff(want, got any, opts ...cmp.Option) {
 	if diff := cmp.Diff(want, got, opts...); diff != "" {
 		c.fail("(-want, +got):\n%s", diff)
 	}
 }
 
+// isTrue records a failure if cond is false.
 func (c *check) isTrue(cond bool) {
 	if !cond {
 		c.fail("expected true, got false")
 	}
 }
 
+// isFalse records a failure if cond is true.
 func (c *check) isFalse(cond bool) {
 	if cond {
 		c.fail("expected false, got true")
 	}
 }
 
+// isNil records a failure if val is not nil, see the isNil function.
 func (c *check) isNil(val any) {
 	if !isNil(val) {
 		c.fail("expected nil, got: %+v", val)
 	}
 }
 
+// notNil records a failure if val is nil, see the isNil function.
 func (c *check) notNil(val any) {
 	if isNil(val) {
 		c.fail("expected non-nil value, got nil")
 	}
 }
 
+// contains records a failure if s does not contain substr.
 func (c *check) contains(s, substr string) {
 	if !strings.Contains(s, substr) {
 		c.fail("expected %q to contain %q", s, substr)
 	}
 }
 
+// notContains records a failure if s contains substr.
 func (c *check) notContains(s, substr string) {
 	if strings.Contains(s, substr) {
 		c.fail("expected %q not to contain %q", s, substr)
 	}
 }
 
+// pathExists records a failure if the file or directory at path does not exist.
 func (c *check) pathExists(path string) {
 	if _, err := os.Stat(path); err != nil {
 		c.fail("expected path %q to exist: %v", path, err)
 	}
 }
 
+// noPathExists records a failure if something exists at path.
 func (c *check) noPathExists(path string) {
 	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 		c.fail("expected path %q not to exist", path)
 	}
 }
 
+// panics records a failure if fn returns without panicking.
 func (c *check) panics(fn func()) {
 	defer func() {
 		if recover() == nil {
@@ -144,6 +162,8 @@ func (c *check) panics(fn func()) {
 	fn()
 }
 
+// asErr returns the error in the chain of err that has type E, according to
+// errors.As. If there is none, it records a failure and returns the zero E.
 func asErr[E error](c *check, err error) E {
 	var e E
 	if !errors.As(err, &e) {
@@ -152,58 +172,69 @@ func asErr[E error](c *check, err error) E {
 	return e
 }
 
+// eq records a failure if got and want are not deeply equal.
 func eq[T any](c *check, got, want T) {
 	if !reflect.DeepEqual(got, want) {
 		c.fail("not equal:\n got: %+v\nwant: %+v", got, want)
 	}
 }
 
+// notEq records a failure if got and other are deeply equal.
 func notEq[T any](c *check, got, other T) {
 	if reflect.DeepEqual(got, other) {
 		c.fail("expected values to differ, both are: %+v", got)
 	}
 }
 
+// zero records a failure if val is not the zero value of its type.
 func zero[T any](c *check, val T) {
 	if !isZero(val) {
 		c.fail("expected zero value, got: %+v", val)
 	}
 }
 
+// notZero records a failure if val is the zero value of its type.
 func notZero[T any](c *check, val T) {
 	if isZero(val) {
 		c.fail("expected non-zero value, got: %+v", val)
 	}
 }
 
+// length records a failure if the slice s does not have length n.
 func length[S ~[]E, E any](c *check, s S, n int) {
 	if len(s) != n {
 		c.fail("expected length %d, got %d: %+v", n, len(s), s)
 	}
 }
 
+// lengthMap records a failure if the map m does not have n entries.
 func lengthMap[M ~map[K]V, K comparable, V any](c *check, m M, n int) {
 	if len(m) != n {
 		c.fail("expected length %d, got %d: %+v", n, len(m), m)
 	}
 }
 
+// hasKey records a failure if the map m does not have the key.
 func hasKey[M ~map[K]V, K comparable, V any](c *check, m M, key K) {
 	if _, ok := m[key]; !ok {
 		c.fail("expected map to have key %v", key)
 	}
 }
 
+// noKey records a failure if the map m has the key.
 func noKey[M ~map[K]V, K comparable, V any](c *check, m M, key K) {
 	if _, ok := m[key]; ok {
 		c.fail("expected map not to have key %v", key)
 	}
 }
 
+// isZero reports whether val is the zero value of its type.
 func isZero[T any](val T) bool {
 	return reflect.ValueOf(&val).Elem().IsZero()
 }
 
+// isNil reports whether val is nil or a nil pointer, map, slice, channel,
+// func, or interface.
 func isNil(val any) bool {
 	if val == nil {
 		return true
@@ -511,6 +542,8 @@ func (v *ErrValue) Fatal() *ErrValue {
 	return v
 }
 
+// run reports the failures that fn records on a new check, and marks the
+// chain as failed if there are any.
 func (v *ErrValue) run(fn func(c *check)) *ErrValue {
 	v.t.Helper()
 	c := createCheck()
