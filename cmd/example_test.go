@@ -16,7 +16,9 @@ import (
 	"github.com/i-zaitsev/pkg/cmd"
 )
 
-type Env struct{ out io.Writer }
+type Env struct {
+	out io.Writer
+}
 
 type greet struct {
 	name  string
@@ -24,16 +26,19 @@ type greet struct {
 }
 
 func (g *greet) Name() string { return "greet" }
-func (g *greet) Desc() string { return "Print a greeting" }
+func (g *greet) Desc() string { return "print a greeting" }
 func (g *greet) Args() string { return "<name>" }
 
 func (g *greet) Parse(args []string) error {
 	fs := cmd.NewFlagSet(g)
 	fs.BoolVar(&g.shout, "shout", false, "greet loudly")
-	if err := fs.Parse(args); err != nil {
-		return cmd.Errorf(g, "%w", err)
+	err := fs.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		return err
 	}
-	var err error
+	if err != nil {
+		return cmd.ScopedError(g, err)
+	}
 	g.name, err = cmd.RequiredArg(g, fs, "name")
 	return err
 }
@@ -50,7 +55,7 @@ func (g *greet) Run(e *Env) error {
 type version struct{}
 
 func (version) Name() string         { return "version" }
-func (version) Desc() string         { return "Print the version" }
+func (version) Desc() string         { return "print the version" }
 func (version) Args() string         { return "" }
 func (version) Parse([]string) error { return nil }
 
@@ -59,7 +64,7 @@ func (version) Run(e *Env) error {
 	return err
 }
 
-func Example() {
+func Example_commands() {
 	reg := map[string]cmd.Command[*Env]{}
 	if err := cmd.Register(reg, &greet{}); err != nil {
 		fmt.Println(err)
@@ -95,9 +100,48 @@ func Example() {
 	run("help")
 	// Output:
 	// HELLO, gopher
-	// greet: name is required
+	// greet: missing argument: name
 	// Usage: tool greet <name>
 	// Commands:
-	//   greet    <name>  Print a greeting
-	//   version          Print the version
+	//   greet    <name>  print a greeting
+	//   version          print the version
+}
+
+type erred struct {
+	kind string
+}
+
+func (c *erred) Name() string         { return "erred" }
+func (c *erred) Desc() string         { return "command that fails" }
+func (c *erred) Args() string         { return "" }
+func (c *erred) Parse([]string) error { return nil }
+
+func (c *erred) Run(*Env) error {
+	switch c.kind {
+	case "invalid":
+		return cmd.ArgInvalid("invalid")
+	case "missing":
+		return cmd.ArgMissing("missing")
+	case "mutex":
+		return cmd.ArgMutuallyExclusive("a", "b")
+	}
+	return errors.New("error")
+}
+
+func Example_errors() {
+	env := &Env{out: os.Stdout}
+	run := func(args ...string) {
+		c := erred{kind: args[0]}
+		_ = c.Parse(args)
+		if err := c.Run(env); err != nil {
+			fmt.Println(err)
+		}
+	}
+	for _, opt := range []string{"invalid", "missing", "mutex"} {
+		run(opt)
+	}
+	// Output:
+	// invalid argument: invalid
+	// missing argument: missing
+	// mutually exclusive arguments: a, b
 }

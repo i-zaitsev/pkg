@@ -19,10 +19,10 @@ func NewFlagSet(c Info) *flag.FlagSet {
 	return fs
 }
 
-// RequiredArg returns the first positional argument or an ArgMissingError.
+// RequiredArg returns the first positional argument or an ArgMissing error.
 func RequiredArg(c Info, fs *flag.FlagSet, name string) (string, error) {
 	if fs.NArg() == 0 {
-		return "", Errorf(c, "%w", &ArgMissingError{Name: name})
+		return "", ScopedError(c, ArgMissing(name))
 	}
 	return fs.Arg(0), nil
 }

@@ -148,24 +148,58 @@ func TestRequiredArg(t *testing.T) {
 				assert.Eq(t, got, tt.want)
 				return
 			}
-			missing := assert.AsErr[*ArgMissingError](t, err)
-			assert.Eq(t, missing.Name, "task file")
-			assert.ErrContains(t, err, "demo: task file is required")
+			assert.Eq(t, err.Error(), "demo: missing argument: task file")
 		})
 	}
 }
 
-func TestErrorf_prefixesCommandName(t *testing.T) {
+func TestScopedError_prefixesCommandName(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"missing", ArgMissing("file"), "alpha: missing argument: file"},
+		{"invalid", ArgInvalid("mode"), "alpha: invalid argument: mode"},
+		{"exclusive", ArgMutuallyExclusive("-a", "-b"), "alpha: mutually exclusive arguments: -a, -b"},
+		{"other", errors.New("boom"), "alpha: boom"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := ScopedError(&stubCmd{name: "alpha"}, tt.err)
+
+			assert.Eq(t, err.Error(), tt.want)
+		})
+	}
+}
+
+func TestScopedError_keepsErrorKind(t *testing.T) {
+	c := &stubCmd{name: "alpha"}
+
+	missing := assert.AsErr[*ErrArgMissing](t, ScopedError(c, ArgMissing("file")))
+	invalid := assert.AsErr[*ErrArgInvalid](t, ScopedError(c, ArgInvalid("mode")))
+	exclusive := assert.AsErr[*ErrArgMutuallyExclusive](t, ScopedError(c, ArgMutuallyExclusive("-a", "-b")))
+
+	assert.Eq(t, missing.Arg, "file")
+	assert.Eq(t, invalid.Arg, "mode")
+	assert.Eq(t, exclusive.Args, []string{"-a", "-b"})
+}
+
+func TestScopedError_wrapsCallerError(t *testing.T) {
 	errBase := errors.New("boom")
 
-	err := Errorf(&stubCmd{name: "alpha"}, "step %d: %w", 2, errBase)
+	err := ScopedError(&stubCmd{name: "alpha"}, errBase)
 
-	assert.Eq(t, err.Error(), "alpha: step 2: boom")
 	assert.ErrIs(t, err, errBase)
 }
 
-func TestArgInvalidError(t *testing.T) {
-	err := &ArgInvalidError{Name: "mode", Value: "fast"}
+func TestRequiredArg_missing_isArgMissing(t *testing.T) {
+	c := &stubCmd{name: "demo"}
+	fs := NewFlagSet(c)
+	assert.NotErr(t, fs.Parse(nil))
 
-	assert.Eq(t, err.Error(), "invalid mode: fast")
+	_, err := RequiredArg(c, fs, "task file")
+
+	missing := assert.AsErr[*ErrArgMissing](t, err)
+	assert.Eq(t, missing.Arg, "task file")
 }

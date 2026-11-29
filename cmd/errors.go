@@ -4,28 +4,53 @@
 
 package cmd
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
-// Errorf formats an error like fmt.Errorf, prefixed with the command name.
-func Errorf(c Info, format string, args ...any) error {
-	return fmt.Errorf("%s: "+format, append([]any{c.Name()}, args...)...)
+type ErrArgInvalid struct {
+	Arg string
 }
 
-// ArgMissingError is returned when a command did not get a required argument.
-type ArgMissingError struct {
-	Name string
+func ArgInvalid(arg string) *ErrArgInvalid {
+	return &ErrArgInvalid{
+		Arg: arg,
+	}
 }
 
-func (e *ArgMissingError) Error() string {
-	return e.Name + " is required"
+func (e *ErrArgInvalid) Error() string {
+	return fmt.Sprintf("invalid argument: %s", e.Arg)
 }
 
-// ArgInvalidError is returned when a command argument has an invalid value.
-type ArgInvalidError struct {
-	Name  string
-	Value string
+type ErrArgMissing struct {
+	Arg string
 }
 
-func (e *ArgInvalidError) Error() string {
-	return "invalid " + e.Name + ": " + e.Value
+func ArgMissing(arg string) *ErrArgMissing {
+	return &ErrArgMissing{
+		Arg: arg,
+	}
+}
+
+func (e *ErrArgMissing) Error() string {
+	return fmt.Sprintf("missing argument: %s", e.Arg)
+}
+
+type ErrArgMutuallyExclusive struct {
+	Args []string
+}
+
+func ArgMutuallyExclusive(args ...string) *ErrArgMutuallyExclusive {
+	return &ErrArgMutuallyExclusive{
+		Args: args,
+	}
+}
+
+func (e *ErrArgMutuallyExclusive) Error() string {
+	return fmt.Sprintf("mutually exclusive arguments: %s", strings.Join(e.Args, ", "))
+}
+
+func ScopedError(c Info, err error) error {
+	return fmt.Errorf("%s: %w", c.Name(), err)
 }

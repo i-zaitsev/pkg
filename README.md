@@ -51,10 +51,13 @@ func (g *greet) Args() string { return "<name>" }
 
 func (g *greet) Parse(args []string) error {
 	fs := cmd.NewFlagSet(g)
-	if err := fs.Parse(args); err != nil {
-		return cmd.Errorf(g, "%w", err)
+	err := fs.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		return err
 	}
-	var err error
+	if err != nil {
+		return cmd.ScopedError(g, err)
+	}
 	g.name, err = cmd.RequiredArg(g, fs, "name")
 	return err
 }
@@ -92,8 +95,9 @@ func main() {
 | `Register(reg, cmds...)` | Adds commands to the caller's registry; fails on empty or duplicate names and leaves `reg` unchanged |
 | `Usage(cmds...)` | Aligned `name  args  desc` lines, sorted by name |
 | `NewFlagSet(c)` | Quiet flag set named after the command; `-h` returns `flag.ErrHelp` |
-| `RequiredArg(c, fs, name)` | First positional argument or `ArgMissingError` |
-| `Errorf(c, format, args...)` | `fmt.Errorf` prefixed with the command name |
+| `RequiredArg(c, fs, name)` | First positional argument or an `ArgMissing` error |
+| `ScopedError(c, err)` | Prefixes `err` with the command name and wraps it, so `errors.Is` and `errors.As` still match |
+| `ArgMissing(arg)`, `ArgInvalid(arg)`, `ArgMutuallyExclusive(args...)` | Argument errors: the caller matches the kind with `errors.As`, e.g. `*cmd.ErrArgMissing` |
 
 ## dotenv
 
