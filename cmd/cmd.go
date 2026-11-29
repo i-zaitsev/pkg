@@ -42,10 +42,10 @@ func Register[E any](reg map[string]Command[E], cmds ...Command[E]) error {
 	for _, c := range cmds {
 		name := c.Name()
 		if name == "" {
-			return errors.New("cmd: empty command name")
+			return errors.New("cannot register empty command name")
 		}
 		if _, ok := reg[name]; ok || seen[name] {
-			return fmt.Errorf("cmd: duplicate command %q", name)
+			return fmt.Errorf("cannot register duplicate command %q", name)
 		}
 		seen[name] = true
 	}
